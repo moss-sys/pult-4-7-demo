@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Тест консультанта 4-7.ru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #f5f5f5; color: #222; font: 15px/1.55 'Open Sans', Arial, sans-serif; }
+  .bar { background: #fff; border-bottom: 3px solid #e57405; }
+  .bar div, main { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  .bar div { padding-top: 16px; padding-bottom: 14px; font-weight: 700; font-size: 18px; }
+  .bar span { display: block; font-weight: 400; font-size: 13px; color: #6b6b6b; }
+  main { padding-top: 24px; padding-bottom: 120px; }
+  h2 { font-size: 16px; margin: 28px 0 8px; }
+  p { margin: 0 0 10px; }
+  ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .pages { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+  .pages button { padding: 8px 12px; border: 1px solid #cfcfcf; border-radius: 4px; background: #fff; color: #222;
+    font: 14px 'Open Sans', Arial, sans-serif; cursor: pointer; }
+  .pages button:hover { border-color: #e57405; }
+  .pages button[aria-pressed="true"] { border-color: #e57405; background: #fff5d9; }
+  .now { font-size: 13px; color: #6b6b6b; word-break: break-all; }
+  .note { font-size: 13px; color: #6b6b6b; }
+</style>
+</head>
+<body>
+<div class="bar"><div>Тест консультанта 4-7.ru<span>Тестовая страница. На сайте 4-7.ru окно будет выглядеть так же, в правом нижнем углу.</span></div></div>
+<main>
+  <p>Окно чата открывается кнопкой «Спросить консультанта» внизу справа. Бот отвечает по живой базе: каталог, цены, база знаний Андрея, правила передачи менеджеру.</p>
+
+  <h2>Что попробовать</h2>
+  <ol>
+    <li>Попросить подобрать камень под задачу: дорожка на даче, отмостка, сухой ручей, детская площадка.</li>
+    <li>Посчитать объём: «плитняк Нубиец на 20 м²», «галька 3-8 мм на 30 м² слоем 5 см».</li>
+    <li>Спросить точный остаток на складе. Бот должен отказаться назвать число.</li>
+    <li>Спросить про доставку, оплату, адрес склада.</li>
+    <li>Оставить имя и телефон. Заявка уйдёт в базу (Telegram пока не подключён). Для теста лучше выдуманный номер.</li>
+  </ol>
+
+  <h2>С какой страницы сайта пришёл клиент</h2>
+  <p>Бот учитывает страницу, на которой открыт чат. По некоторым разделам он сразу предлагает менеджера. Выберите страницу, диалог начнётся заново:</p>
+  <div class="pages">
+    <button type="button" data-url="https://www.4-7.ru/">Главная</button>
+    <button type="button" data-url="https://www.4-7.ru/catalog/prirodnyiy-kamen/galka/">Галька</button>
+    <button type="button" data-url="https://www.4-7.ru/catalog/kamen-dlya-moscheniya/">Камень для мощения</button>
+    <button type="button" data-url="https://www.4-7.ru/catalog/fontany-i-mafy/">Фонтаны (сразу менеджер)</button>
+  </div>
+  <p class="now"></p>
+  <p class="note">Тестовые диалоги и заявки перед запуском удалим из базы.</p>
+</main>
+
+<script>
+  window.FS47 = {
+    api: "https://31-129-59-142.sslip.io/functions/v1/chat",
+    pageUrl: "https://www.4-7.ru/"
+  };
+</script>
+<script src="widget.js" defer></script>
+<script>
+  (function () {
+    var now = document.querySelector(".now");
+    var btns = document.querySelectorAll(".pages button");
+    function mark(url) {
+      btns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.url === url ? "true" : "false"); });
+      now.textContent = "Сейчас чат думает, что открыт на странице: " + url;
+    }
+    mark(window.FS47.pageUrl);
+    btns.forEach(function (b) {
+      b.onclick = function () {
+        window.FS47.pageUrl = b.dataset.url;
+        mark(b.dataset.url);
+        if (window.FS47Chat) { window.FS47Chat.reset(b.dataset.url); window.FS47Chat.open(); }
+      };
+    });
+  })();
+</script>
+</body>
+</html>
