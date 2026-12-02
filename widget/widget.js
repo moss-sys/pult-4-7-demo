@@ -104,6 +104,30 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 .sd{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:4px;background:var(--acc);color:#fff;cursor:pointer}\
 .sd:disabled{background:#d9d9d9;cursor:default}\
 .ft{padding:0 12px 8px;font-size:11px;color:#9a9a9a;text-align:center}\
+.la{padding:8px 16px 0;border-top:1px solid var(--line)}\
+.la[hidden]{display:none}\
+.lb{border:0;background:none;padding:0;color:var(--acc-d);font:600 13px 'Open Sans',Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}\
+.lb:disabled{color:var(--mut);text-decoration:none;cursor:default}\
+.la+.f{border-top:0}\
+.cta{display:inline-block;margin:0 0 12px;padding:8px 14px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:600 13px 'Open Sans',Arial,sans-serif;cursor:pointer}\
+.cta:hover{background:var(--acc-d)}\
+.fo{position:absolute;inset:0;z-index:3;background:#fff;display:flex;flex-direction:column}\
+.fo[hidden]{display:none}\
+.fb{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}\
+.fb p{margin:0;color:var(--mut);font-size:13px}\
+.fl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}\
+.fl span i{font-style:normal;color:var(--acc-d)}\
+.fl input,.fl textarea{width:100%;padding:9px 10px;border:1px solid #cfcfcf;border-radius:4px;font:400 14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outline:none}\
+.fl textarea{resize:vertical;min-height:70px}\
+.fl input:focus,.fl textarea:focus{border-color:var(--acc)}\
+.fl.bad input{border-color:#c62828}\
+.fl em{font-style:normal;font-weight:400;font-size:12px;color:#c62828}\
+.fa{display:flex;gap:12px;align-items:center;padding:10px 16px 14px;border-top:1px solid var(--line)}\
+.fa .sb{padding:10px 18px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:600 14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
+.fa .sb:disabled{background:#d9d9d9;cursor:default}\
+.fa .cb{border:0;background:none;color:var(--mut);font:14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
+.fe{color:#c62828;font-size:13px}\
+@media (max-width:560px){.fl input,.fl textarea{font-size:16px}}\
 @media (max-width:560px){\
 .p{right:0;bottom:0;left:0;top:0;width:auto;height:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0}\
 .btn{right:12px;bottom:12px}\
@@ -114,6 +138,8 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   var ICON_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICON_NEW = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
   var ICON_SEND = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+  var OFFER_RE = /имя и телефон|оставьте .{0,20}телефон|оставить заявку|передам (вашу )?заявку|передать (вашу )?заявку|назовите имя/i;
 
   var STARTERS = [
     "Подобрать камень для садовой дорожки",
@@ -137,9 +163,20 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<div class="ls" aria-live="polite"></div>' +
     '<label class="cn"><input type="checkbox"><span>Согласен на обработку персональных данных в соответствии с ' +
     '<a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
+    '<div class="la" hidden><button class="lb" type="button">Оставить заявку менеджеру</button></div>' +
     '<form class="f"><textarea rows="1" placeholder="Напишите вопрос" maxlength="1500"></textarea>' +
     '<button class="sd" type="submit" aria-label="Отправить">' + ICON_SEND + '</button></form>' +
     '<div class="ft">Отвечает ИИ. Цены и наличие подтвердит менеджер.</div>' +
+    '<div class="fo" hidden role="dialog" aria-label="Заявка менеджеру">' +
+    '<div class="hd"><div class="tt"><div class="t1">Заявка менеджеру</div><div class="t2">Менеджер перезвонит, уточнит наличие, доставку и цену</div></div>' +
+    '<button class="ib fx" type="button" title="Закрыть" aria-label="Закрыть">' + ICON_X + '</button></div>' +
+    '<form class="fw" novalidate><div class="fb">' +
+    '<label class="fl" data-f="name"><span>Имя <i>*</i></span><input name="name" autocomplete="name" maxlength="80"><em></em></label>' +
+    '<label class="fl" data-f="phone"><span>Телефон <i>*</i></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="20"><em></em></label>' +
+    '<label class="fl" data-f="email"><span>Почта</span><input name="email" type="email" autocomplete="email" maxlength="120" placeholder="необязательно"><em></em></label>' +
+    '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Что нужно: товар, объём, адрес доставки"></textarea></label>' +
+    '<p class="fe" hidden></p></div>' +
+    '<div class="fa"><button class="sb" type="submit">Отправить</button><button class="cb" type="button">Отмена</button></div></form></div>' +
     '</section></div>';
 
   function mount() { document.body.appendChild(host); }
@@ -147,7 +184,8 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 
   var $ = function (s) { return root.querySelector(s); };
   var btn = $(".btn"), panel = $(".p"), list = $(".ls"), form = $(".f"), ta = $("textarea"),
-      send = $(".sd"), consentBox = $(".cn"), consent = $(".cn input");
+      send = $(".sd"), consentBox = $(".cn"), consent = $(".cn input"),
+      leadBar = $(".la"), leadBtn = $(".lb"), fo = $(".fo"), fw = $(".fw"), fe = $(".fe");
 
   /* ---------- форматирование ответа ---------- */
   function esc(s) {
@@ -190,11 +228,12 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
       var q = norm(p.name).match(/["«“]([^"»”]+)["»”]/);
       return q ? has(q[1]) : has(p.name);
     });
-    return named.length ? named : items.slice(0, 3);
+    return named;   // бот не назвал ни одного товара: карточки не показываем, иначе вылезает случайное
   }
 
   function productsEl(items, reply) {
     var shown = pickProducts(items, reply);
+    if (!shown.length) return null;
     var box = document.createElement("div");
     box.className = "pr";
     function row(p) {
@@ -242,9 +281,15 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
       b.className = "m b"; b.innerHTML = md(m.t);
       list.appendChild(b);
       (m.blocks || []).forEach(function (bl) {
-        if (bl.type === "products" && bl.items && bl.items.length) list.appendChild(productsEl(bl.items, m.t));
+        if (bl.type === "products" && bl.items && bl.items.length) { var pe = productsEl(bl.items, m.t); if (pe) list.appendChild(pe); }
         else if (bl.type === "calc") list.appendChild(calcEl(bl));
       });
+      if (!m.lead && !st.leadNo && OFFER_RE.test(m.t || "")) {
+        var cta = document.createElement("button");
+        cta.type = "button"; cta.className = "cta"; cta.textContent = "Оставить заявку";
+        cta.onclick = openForm;
+        list.appendChild(cta);
+      }
       if (m.lead) {
         var l = document.createElement("div");
         l.className = "ld";
@@ -289,6 +334,10 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     ta.placeholder = st.consent ? "Напишите вопрос" : "Отметьте согласие ниже";
     send.disabled = off;
     root.querySelectorAll(".c").forEach(function (c) { c.disabled = !st.consent || busy; });
+    leadBar.hidden = !st.consent;
+    leadBtn.disabled = !!st.leadNo;
+    leadBtn.textContent = st.leadNo ? "Заявка №" + st.leadNo + " передана менеджеру" : "Оставить заявку менеджеру";
+    if (st.leadNo) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
   }
   function consentNudge() {
     consentBox.style.background = "#fff0d6";
@@ -332,6 +381,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
       });
     }).then(function (d) {
       var bm = { r: "b", t: d.reply, blocks: d.blocks || [], lead: d.lead ? d.lead.no : null };
+      if (bm.lead) st.leadNo = bm.lead;
       st.msgs.push(bm); save();
       showTyping(false); add(bm);
     }).catch(function (err) {
@@ -344,6 +394,86 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
       if (window.matchMedia && !matchMedia("(max-width:560px)").matches) ta.focus();
     });
   }
+
+  /* ---------- форма заявки ---------- */
+  function fmtPhone(v) {
+    var d = String(v).replace(/\D/g, "");
+    if (!d) return "";
+    if (d[0] === "8") d = "7" + d.slice(1);
+    if (d[0] !== "7") d = "7" + d;
+    d = d.slice(0, 11);
+    var o = "+7";
+    if (d.length > 1) o += " (" + d.slice(1, 4);
+    if (d.length >= 4) o += ")";
+    if (d.length > 4) o += " " + d.slice(4, 7);
+    if (d.length > 7) o += "-" + d.slice(7, 9);
+    if (d.length > 9) o += "-" + d.slice(9, 11);
+    return o;
+  }
+  function lastCalc() {
+    for (var i = st.msgs.length - 1; i >= 0; i--) {
+      var bl = (st.msgs[i].blocks || []).filter(function (b) { return b.type === "calc"; });
+      if (bl.length) return bl.map(function (b) {
+        var q = (b.rows || []).filter(function (r) { return r[0] === "Количество"; }).map(function (r) { return r[1]; }).join(", ");
+        return b.title + (q ? ", " + q : "") + (b.total ? ", итого " + b.total : "");
+      }).join("; ");
+    }
+    return "";
+  }
+  function fieldErr(name, text) {
+    var l = root.querySelector('.fl[data-f="' + name + '"]');
+    l.classList.toggle("bad", !!text);
+    l.querySelector("em").textContent = text || "";
+  }
+  function openForm() {
+    if (st.leadNo) return;
+    var f = st.form || {};
+    fw.name.value = f.name || ""; fw.phone.value = f.phone || ""; fw.email.value = f.email || "";
+    fw.comment.value = lastCalc();
+    ["name", "phone", "email"].forEach(function (n) { fieldErr(n, ""); });
+    fe.hidden = true;
+    fo.hidden = false;
+    setTimeout(function () { (fw.name.value ? fw.phone : fw.name).focus(); }, 30);
+  }
+  function closeForm() { fo.hidden = true; }
+  fw.phone.addEventListener("input", function () { fw.phone.value = fmtPhone(fw.phone.value); });
+  fw.addEventListener("input", function (e) {   // ошибка у поля пропадает, как только его правят
+    var l = e.target.closest && e.target.closest(".fl");
+    if (l) { l.classList.remove("bad"); var em = l.querySelector("em"); if (em) em.textContent = ""; }
+  });
+  fw.onsubmit = function (e) {
+    e.preventDefault();
+    var name = fw.name.value.trim(), phone = fw.phone.value.trim(), email = fw.email.value.trim(), comment = fw.comment.value.trim();
+    var ok = true;
+    fieldErr("name", name ? "" : "Укажите имя"); if (!name) ok = false;
+    var pd = phone.replace(/\D/g, "").length < 11; fieldErr("phone", pd ? "Укажите телефон полностью" : ""); if (pd) ok = false;
+    var eb = email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email); fieldErr("email", eb ? "Проверьте почту" : ""); if (eb) ok = false;
+    if (!ok) return;
+    st.form = { name: name, phone: phone, email: email }; save();
+    var sb = fw.querySelector(".sb"); sb.disabled = true; sb.textContent = "Отправляем";
+    fe.hidden = true;
+    fetch(API, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: st.sid, page_url: CFG.pageUrl || location.href,
+        lead_form: { name: name, phone: phone, email: email, comment: comment } })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.d.lead) {
+          if (x.d && /^(name|phone|email)$/.test(x.d.error)) fieldErr(x.d.error, x.d.message);
+          else { fe.textContent = (x.d && x.d.message) || "Не получилось отправить. Позвоните на склад " + PHONE + "."; fe.hidden = false; }
+          return;
+        }
+        st.leadNo = x.d.lead.no;
+        var bm = { r: "b", t: x.d.reply, blocks: [], lead: null };
+        st.msgs.push(bm); save();
+        closeForm(); add(bm); syncConsent();
+      })
+      .catch(function () { fe.textContent = "Нет связи. Попробуйте ещё раз или позвоните на склад " + PHONE + "."; fe.hidden = false; })
+      .then(function () { sb.disabled = false; sb.textContent = "Отправить"; });
+  };
+  leadBtn.onclick = openForm;
+  $(".fx").onclick = closeForm;
+  fw.querySelector(".cb").onclick = closeForm;
 
   /* ---------- события ---------- */
   function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px"; }
@@ -360,7 +490,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   $(".nw").onclick = function () {
     if (busy) return;
     if (st.msgs.length && !confirm("Начать новый диалог? Текущая переписка в окне очистится.")) return;
-    st.sid = newSid(); st.msgs = []; save(); render();
+    st.sid = newSid(); st.msgs = []; st.leadNo = null; save(); render();
   };
   consent.onchange = function () { st.consent = consent.checked; save(); syncConsent(); if (st.consent) ta.focus(); };
   form.onsubmit = function (e) { e.preventDefault(); ask(ta.value); };
@@ -368,14 +498,14 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   ta.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(ta.value); }
   });
-  root.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  root.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!fo.hidden) closeForm(); else close(); } });
 
   /* для тестовой страницы: сбросить диалог и задать адрес страницы */
   window.FS47Chat = {
     open: open,
     reset: function (pageUrl) {
       if (pageUrl !== undefined) CFG.pageUrl = pageUrl;
-      st.sid = newSid(); st.msgs = []; save();
+      st.sid = newSid(); st.msgs = []; st.leadNo = null; save();
       if (!panel.hidden) render();
     }
   };
