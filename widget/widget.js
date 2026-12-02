@@ -180,11 +180,15 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 
   /* карточки показываем только для товаров, названных в ответе; если ни один не назван, первые три */
   function pickProducts(items, reply) {
-    var r = String(reply || "").toLowerCase().replace(/ё/g, "е");
+    var norm = function (s) { return String(s || "").toLowerCase().replace(/ё/g, "е"); };
+    var r = norm(reply);
+    // основа слова: без окончания, чтобы «кору» совпало с «кора», «гальку» с «галька»
+    var stem = function (w) { return w.length > 4 ? w.slice(0, w.length - 2) : w.slice(0, Math.max(3, w.length - 1)); };
+    var words = function (s) { return norm(s).split(/[^а-яa-z0-9]+/).filter(function (w) { return w.length >= 3 && !/^(из|для|мм|см)$/.test(w); }); };
+    var has = function (s) { var ws = words(s); return ws.length > 0 && ws.every(function (w) { return r.indexOf(stem(w)) !== -1; }); };
     var named = items.filter(function (p) {
-      var n = String(p.name || "").toLowerCase().replace(/ё/g, "е");
-      var q = n.match(/["«“]([^"»”]+)["»”]/);
-      return r.indexOf(q ? q[1] : n) !== -1;
+      var q = norm(p.name).match(/["«“]([^"»”]+)["»”]/);
+      return q ? has(q[1]) : has(p.name);
     });
     return named.length ? named : items.slice(0, 3);
   }
