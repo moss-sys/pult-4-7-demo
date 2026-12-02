@@ -104,10 +104,17 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 .sd{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:4px;background:var(--acc);color:#fff;cursor:pointer}\
 .sd:disabled{background:#d9d9d9;cursor:default}\
 .ft{padding:0 12px 8px;font-size:11px;color:#9a9a9a;text-align:center}\
-.la{padding:8px 16px 0;border-top:1px solid var(--line)}\
+.la{padding:10px 12px 0;border-top:1px solid var(--line)}\
 .la[hidden]{display:none}\
-.lb{border:0;background:none;padding:0;color:var(--acc-d);font:600 13px 'Open Sans',Arial,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}\
-.lb:disabled{color:var(--mut);text-decoration:none;cursor:default}\
+.lb{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border:1px solid var(--acc);border-radius:4px;background:#fff;color:var(--acc-d);font:600 14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
+.lb:hover{background:var(--you)}\
+.lb svg{flex:none}\
+.lb:disabled{border-color:var(--line);background:var(--soft);color:var(--mut);cursor:default}\
+.fc{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--mut)}\
+.fc input{margin:2px 0 0;accent-color:var(--acc);width:16px;height:16px;flex:none}\
+.fc a{color:var(--acc-d)}\
+.fc.bad{color:#c62828}\
+.fc[hidden]{display:none}\
 .la+.f{border-top:0}\
 .cta{display:inline-block;margin:0 0 12px;padding:8px 14px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:600 13px 'Open Sans',Arial,sans-serif;cursor:pointer}\
 .cta:hover{background:var(--acc-d)}\
@@ -137,8 +144,12 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   var ICON_CHAT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
   var ICON_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var ICON_NEW = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
+  var ICON_PHONE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
   var ICON_SEND = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
+  function hasCalc() {
+    return st.msgs.some(function (m) { return (m.blocks || []).some(function (b) { return b.type === "calc"; }); });
+  }
   var OFFER_RE = /имя и телефон|оставьте .{0,20}телефон|оставить заявку|передам (вашу )?заявку|передать (вашу )?заявку|назовите имя/i;
 
   var STARTERS = [
@@ -163,7 +174,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<div class="ls" aria-live="polite"></div>' +
     '<label class="cn"><input type="checkbox"><span>Согласен на обработку персональных данных в соответствии с ' +
     '<a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
-    '<div class="la" hidden><button class="lb" type="button">Оставить заявку менеджеру</button></div>' +
+    '<div class="la" hidden><button class="lb" type="button">' + ICON_PHONE + '<span>Оставить заявку менеджеру</span></button></div>' +
     '<form class="f"><textarea rows="1" placeholder="Напишите вопрос" maxlength="1500"></textarea>' +
     '<button class="sd" type="submit" aria-label="Отправить">' + ICON_SEND + '</button></form>' +
     '<div class="ft">Отвечает ИИ. Цены и наличие подтвердит менеджер.</div>' +
@@ -175,6 +186,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<label class="fl" data-f="phone"><span>Телефон <i>*</i></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="20"><em></em></label>' +
     '<label class="fl" data-f="email"><span>Почта</span><input name="email" type="email" autocomplete="email" maxlength="120" placeholder="необязательно"><em></em></label>' +
     '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Что нужно: товар, объём, адрес доставки"></textarea></label>' +
+    '<label class="fc" hidden><input type="checkbox" name="agree"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
     '<p class="fe" hidden></p></div>' +
     '<div class="fa"><button class="sb" type="submit">Отправить</button><button class="cb" type="button">Отмена</button></div></form></div>' +
     '</section></div>';
@@ -284,7 +296,8 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
         if (bl.type === "products" && bl.items && bl.items.length) { var pe = productsEl(bl.items, m.t); if (pe) list.appendChild(pe); }
         else if (bl.type === "calc") list.appendChild(calcEl(bl));
       });
-      if (!m.lead && !st.leadNo && OFFER_RE.test(m.t || "")) {
+      // кнопка под ответом нужна, только пока нет расчёта: после расчёта заявка доступна кнопкой внизу
+      if (!m.lead && !st.leadNo && !hasCalc() && OFFER_RE.test(m.t || "")) {
         var cta = document.createElement("button");
         cta.type = "button"; cta.className = "cta"; cta.textContent = "Оставить заявку";
         cta.onclick = openForm;
@@ -334,9 +347,11 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     ta.placeholder = st.consent ? "Напишите вопрос" : "Отметьте согласие ниже";
     send.disabled = off;
     root.querySelectorAll(".c").forEach(function (c) { c.disabled = !st.consent || busy; });
-    leadBar.hidden = !st.consent;
+    // кнопка внизу появляется только после первого расчёта: до вопроса заявка не к месту
+    leadBar.hidden = !(hasCalc() || st.leadNo);
     leadBtn.disabled = !!st.leadNo;
-    leadBtn.textContent = st.leadNo ? "Заявка №" + st.leadNo + " передана менеджеру" : "Оставить заявку менеджеру";
+    if (hasCalc()) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
+    leadBtn.querySelector("span").textContent = st.leadNo ? "Заявка №" + st.leadNo + " передана менеджеру" : "Оставить заявку менеджеру";
     if (st.leadNo) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
   }
   function consentNudge() {
@@ -431,6 +446,8 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     fw.name.value = f.name || ""; fw.phone.value = f.phone || ""; fw.email.value = f.email || "";
     fw.comment.value = lastCalc();
     ["name", "phone", "email"].forEach(function (n) { fieldErr(n, ""); });
+    var fc = root.querySelector(".fc");
+    fc.hidden = !!st.consent; fc.classList.remove("bad"); fw.agree.checked = false;
     fe.hidden = true;
     fo.hidden = false;
     setTimeout(function () { (fw.name.value ? fw.phone : fw.name).focus(); }, 30);
@@ -448,7 +465,10 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     fieldErr("name", name ? "" : "Укажите имя"); if (!name) ok = false;
     var pd = phone.replace(/\D/g, "").length < 11; fieldErr("phone", pd ? "Укажите телефон полностью" : ""); if (pd) ok = false;
     var eb = email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email); fieldErr("email", eb ? "Проверьте почту" : ""); if (eb) ok = false;
+    var fc = root.querySelector(".fc");
+    if (!st.consent && !fw.agree.checked) { fc.classList.add("bad"); ok = false; } else fc.classList.remove("bad");
     if (!ok) return;
+    if (!st.consent) { st.consent = true; syncConsent(); }
     st.form = { name: name, phone: phone, email: email }; save();
     var sb = fw.querySelector(".sb"); sb.disabled = true; sb.textContent = "Отправляем";
     fe.hidden = true;
