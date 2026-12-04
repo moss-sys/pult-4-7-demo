@@ -32,6 +32,8 @@
   var st = load();
   if (!st.sid) st.sid = newSid();
   if (!st.msgs) st.msgs = [];
+  // согласие на ПДн по умолчанию не отмечено: сохраняется только внутри уже начатой переписки
+  if (!st.msgs.length) st.consent = false;
   var busy = false;
 
   /* ---------- разметка ---------- */
@@ -510,7 +512,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   $(".nw").onclick = function () {
     if (busy) return;
     if (st.msgs.length && !confirm("Начать новый диалог? Текущая переписка в окне очистится.")) return;
-    st.sid = newSid(); st.msgs = []; st.leadNo = null; save(); render();
+    st.sid = newSid(); st.msgs = []; st.leadNo = null; st.consent = false; save(); render();
   };
   consent.onchange = function () { st.consent = consent.checked; save(); syncConsent(); if (st.consent) ta.focus(); };
   form.onsubmit = function (e) { e.preventDefault(); ask(ta.value); };
@@ -525,7 +527,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     open: open,
     reset: function (pageUrl) {
       if (pageUrl !== undefined) CFG.pageUrl = pageUrl;
-      st.sid = newSid(); st.msgs = []; st.leadNo = null; save();
+      st.sid = newSid(); st.msgs = []; st.leadNo = null; st.consent = false; save();
       if (!panel.hidden) render();
     }
   };
