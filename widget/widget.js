@@ -1,5 +1,4 @@
-/* ИИ-консультант 4-7.ru: окно чата для сайта.
- * Подключение: <script src="https://ai.4-7.ru/widget.js" defer></script>
+/* Тестовая страница Феди. Этот файл подключается с GitHub Pages.
  * Настройки (необязательно) до подключения: window.FS47 = { api: "...", pageUrl: "..." }
  * Всё внутри Shadow DOM, стили сайта на окно не влияют и наоборот.
  */
@@ -76,12 +75,17 @@
 *{box-sizing:border-box}\
 .w{--acc:#e57405;--acc-d:#c96402;--ink:#222;--mut:#6b6b6b;--line:#e3e3e3;--soft:#f5f5f5;--you:#fff5d9;\
 font-family:'Open Sans',Arial,sans-serif;font-size:14px;line-height:1.45;color:var(--ink)}\
-.btn{position:fixed;right:20px;bottom:20px;z-index:2147483000;display:flex;align-items:center;gap:10px;\
-padding:12px 18px 12px 14px;border:0;border-radius:4px;background:var(--acc);color:#fff;cursor:pointer;\
-font:600 14px/1 'Open Sans',Arial,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.18)}\
-.btn:hover{background:var(--acc-d)}\
-.btn svg{flex:none}\
-.btn[hidden]{display:none}\
+.dock{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;align-items:stretch;gap:8px;max-width:calc(100vw - 40px);z-index:2147483000}\
+.dock[hidden]{display:none}\
+.dock button{min-width:0;min-height:46px;padding:11px 15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #b65300;border-radius:6px;cursor:pointer;font:600 14px/1.3 'Open Sans',Arial,sans-serif;box-shadow:0 2px 9px rgba(62,34,8,.16)}\
+.dock svg{flex:none}\
+.dock .btn{color:#fff;background:#b65300}\
+.dock .btn:hover{background:#904100}\
+.quick{background:#fff;color:#974000}\
+.quick:hover{background:#fff5e9}\
+.quick:disabled{background:#fafafa;color:#766458;cursor:progress}\
+.dock :focus-visible,.lb:focus-visible{outline:3px solid #763900;outline-offset:3px}\
+.short{display:none}\
 .p{position:fixed;right:20px;bottom:20px;z-index:2147483001;width:400px;height:min(640px,calc(100vh - 40px));\
 display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-top:3px solid var(--acc);\
 border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.16);overflow:hidden}\
@@ -93,7 +97,7 @@ border-radius:4px;box-shadow:0 8px 30px rgba(0,0,0,.16);overflow:hidden}\
 .ib{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;background:none;color:var(--mut);\
 cursor:pointer;border-radius:4px}\
 .ib:hover{background:var(--soft);color:var(--ink)}\
-.ls{flex:1;overflow-y:auto;padding:14px 16px 8px;overscroll-behavior:contain}\
+.ls{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 8px;overscroll-behavior:contain}\
 .m{margin:0 0 12px;max-width:100%;word-wrap:break-word}\
 .m.u{margin-left:48px;padding:9px 12px;background:var(--you);border-radius:4px;white-space:pre-wrap}\
 .m.b p{margin:0 0 8px}.m.b p:last-child{margin-bottom:0}\
@@ -150,9 +154,9 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 .pno{border:0;background:none;color:var(--mut);font:13px 'Open Sans',Arial,sans-serif;cursor:pointer;padding:0}\
 .x{width:auto;gap:4px;padding:0 6px}\
 .x .xm{display:none;font:600 13px 'Open Sans',Arial,sans-serif}\
-.la{padding:10px 12px 0;border-top:1px solid var(--line)}\
+.la{flex:none;padding:10px 12px 0;border-top:1px solid var(--line)}\
 .la[hidden]{display:none}\
-.lb{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border:1px solid var(--acc);border-radius:4px;background:#fff;color:var(--acc-d);font:600 14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
+.lb{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 12px;border:1px solid var(--acc);border-radius:4px;background:#fff;color:#994500;font:600 14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
 .lb:hover{background:var(--you)}\
 .lb svg{flex:none}\
 .lb:disabled{border-color:var(--line);background:var(--soft);color:var(--mut);cursor:default}\
@@ -161,9 +165,10 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 .fc a{color:var(--acc-d)}\
 .fc.bad{color:#c62828}\
 .fc[hidden]{display:none}\
-.la+.f{border-top:0}\
-.cta{display:inline-block;margin:0 0 12px;padding:8px 14px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:600 13px 'Open Sans',Arial,sans-serif;cursor:pointer}\
-.cta:hover{background:var(--acc-d)}\
+.pc[hidden]+.f{border-top:0}\
+.btn .short i{font-style:normal}\
+@media (max-height:560px){.p>.hd .t2{display:none}}\
+@media (max-height:420px){.p>.hd{padding:5px 12px}.la{padding:5px 12px 0}.lb{padding:6px 8px;min-height:40px}.f{padding:5px 12px 7px}.ft{font-size:10px;padding-bottom:4px}.pc{padding:5px 12px;gap:4px;max-height:33vh;overflow-y:auto}}\
 .fo{position:absolute;inset:0;z-index:3;background:#fff;display:flex;flex-direction:column}\
 .fo[hidden]{display:none}\
 .fo>.hd,.fa,.fl,.fc{flex:none}\
@@ -195,9 +200,15 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 @media (max-width:560px){.fl input,.fl textarea{font-size:16px}}\
 @media (max-width:560px){\
 .p{right:0;bottom:0;left:0;top:0;width:auto;height:100%;height:100dvh;border-radius:0;border-left:0;border-right:0;border-bottom:0}\
-.btn{right:12px;bottom:12px}\
+.dock{right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));gap:7px}\
+.dock button{min-height:44px;padding:10px 12px;gap:7px}\
+.dock{left:calc(12px + env(safe-area-inset-left));justify-content:center}\
+.dock:before{content:'';position:absolute;inset:-12px calc(-12px - env(safe-area-inset-right)) calc(-12px - env(safe-area-inset-bottom)) calc(-12px - env(safe-area-inset-left));background:#fff;border-top:1px solid #e1ddd9;z-index:-1;pointer-events:none}\
+.dock button{flex:1 1 auto;box-shadow:none}\
+.btn .long{display:none}.btn .short{display:inline}\
 .x{order:-1;color:var(--acc-d);padding:0 8px 0 2px}.x svg{display:none}.x .xm{display:inline}\
-.f textarea{font-size:16px}}\
+.f textarea{font-size:16px;min-width:0}}\
+@media (max-width:360px){.dock button{gap:5px;font-size:13px;padding:10px 9px}.dock .quick svg{display:none}.btn .short i{display:none}}\
 ";
 
   var ICON_CHAT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
@@ -206,11 +217,6 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   var ICON_NEW = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
   var ICON_PHONE = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
   var ICON_SEND = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-
-  function hasCalc() {
-    return st.msgs.some(function (m) { return (m.blocks || []).some(function (b) { return b.type === "calc"; }); });
-  }
-  var OFFER_RE = /имя и телефон|оставьте .{0,20}телефон|оставить заявку|передам (вашу )?заявку|передать (вашу )?заявку|назовите имя/i;
 
   var STARTERS = [   // [подпись на кнопке, вопрос боту]
     ["Камень для дорожки", "Подобрать камень для садовой дорожки"],
@@ -228,14 +234,17 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   root.innerHTML =
     '<style>' + CSS + '</style>' +
     '<div class="w">' +
-    '<button class="btn" type="button" aria-label="Открыть чат">' + ICON_CHAT + '<span>Спросить консультанта</span></button>' +
+    '<div class="dock" role="group" aria-label="Связаться с нами">' +
+    '<button class="quick" type="button" aria-haspopup="dialog">' + ICON_PHONE + '<span>Оставить заявку</span></button>' +
+    '<button class="btn" type="button" aria-label="Открыть чат с Федей" aria-haspopup="dialog">' + ICON_CHAT + '<span class="long">Спросить консультанта</span><span class="short">Чат<i> с Федей</i></span></button>' +
+    '</div>' +
     '<section class="p" hidden role="dialog" aria-label="Консультант 4-7.ru">' +
     '<div class="hd"><div class="tt"><div class="t1">Консультант «Четыре Седьмых»</div>' +
     '<div class="t2">Подберёт камень, посчитает объём и стоимость, передаст заявку менеджеру</div></div>' +
     '<button class="ib nw" type="button" title="Начать заново" aria-label="Начать заново">' + ICON_NEW + '</button>' +
-    '<button class="ib x" type="button" title="Свернуть окно" aria-label="Свернуть окно">' + ICON_MIN + '<span class="xm">← На сайт</span></button></div>' +
+    '<button class="ib x" type="button" title="Свернуть окно" aria-label="Свернуть окно">' + ICON_MIN + '<span class="xm">← Назад</span></button></div>' +
     '<div class="ls" aria-live="polite"></div>' +
-    '<div class="la" role="status" aria-live="polite" hidden><button class="lb" type="button">' + ICON_PHONE + '<span>Оставить заявку менеджеру</span></button></div>' +
+    '<div class="la" role="status" aria-live="polite"><button class="lb" type="button" aria-haspopup="dialog">' + ICON_PHONE + '<span>Оставить заявку менеджеру</span></button></div>' +
     '<div class="pc" hidden><div class="pt">Чтобы передать контакты менеджеру, подтвердите согласие</div>' +
     '<label class="fc"><input type="checkbox"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
     '<div class="pa"><button class="pok" type="button" disabled>Отправить</button><button class="pno" type="button">Изменить сообщение</button></div></div>' +
@@ -249,7 +258,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<label class="fl" data-f="name"><span>Имя <i>*</i></span><input name="name" required autocomplete="name" maxlength="80"><em></em></label>' +
     '<label class="fl" data-f="phone"><span>Телефон <i>*</i></span><input name="phone" required type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="20"><em></em></label>' +
     '<label class="fl" data-f="email"><span>Почта</span><input name="email" type="email" autocomplete="email" maxlength="120" placeholder="необязательно"><em></em></label>' +
-    '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Что нужно: товар, объём, адрес доставки"></textarea><em></em></label>' +
+    '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Например, нужна галька для дорожки"></textarea><em></em></label>' +
     '<label class="fc" hidden><input type="checkbox" name="agree" aria-describedby="fs47-form-error"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
     '</div><p class="fe" id="fs47-form-error" role="alert" hidden></p>' +
     '<p class="wait" role="status" hidden></p>' +
@@ -261,9 +270,9 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 
   var $ = function (s) { return root.querySelector(s); };
-  var btn = $(".btn"), panel = $(".p"), list = $(".ls"), form = $(".f"), ta = $("textarea"),
+  var dock = $(".dock"), quick = $(".quick"), btn = $(".btn"), panel = $(".p"), list = $(".ls"), form = $(".f"), ta = $("textarea"),
       send = $(".sd"), pc = $(".pc"), pcBox = $(".pc input"), pcOk = $(".pok"),
-      leadBar = $(".la"), leadBtn = $(".lb"), fo = $(".fo"), fw = $(".fw"), fe = $(".fe");
+      leadBtn = $(".lb"), fo = $(".fo"), fw = $(".fw"), fe = $(".fe");
 
   /* ---------- форматирование ответа ---------- */
   function esc(s) {
@@ -370,13 +379,6 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
         if (bl.type === "products" && bl.items && bl.items.length) { var pe = productsEl(bl.items, m.t); if (pe) list.appendChild(pe); }
         else if (bl.type === "calc") list.appendChild(calcEl(bl));
       });
-      // кнопка под ответом нужна, только пока нет расчёта: после расчёта заявка доступна кнопкой внизу
-      if (!m.lead && !st.leadNo && !hasCalc() && OFFER_RE.test(m.t || "")) {
-        var cta = document.createElement("button");
-        cta.type = "button"; cta.className = "cta"; cta.textContent = "Оставить заявку";
-        cta.onclick = openForm;
-        list.appendChild(cta);
-      }
       if (m.lead) {
         var l = document.createElement("div");
         l.className = "ld";
@@ -390,9 +392,8 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   function intro() {
     var d = document.createElement("div");
     d.className = "in";
-    d.innerHTML = "<p>Здравствуйте! Я консультант компании «Четыре Седьмых». Помогу подобрать натуральный камень, " +
-      "посчитаю, сколько нужно материала и во что это обойдётся, и передам заявку менеджеру.</p>" +
-      "<p>Опишите задачу своими словами" + (st.msgs.length ? "." : " или выберите вопрос:") + "</p>";
+    d.innerHTML = "<p>Здравствуйте! Я Федя. Помогу подобрать камень, рассчитать объём и стоимость или передать заявку менеджеру.</p>" +
+      "<p>Опишите задачу своими словами" + (st.msgs.length ? "." : " или выберите вопрос.") + "</p>";
     if (!st.msgs.length) {   // после первого сообщения кнопки не нужны и не засоряют историю
       var ch = document.createElement("div");
       ch.className = "ch";
@@ -411,19 +412,18 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     list.innerHTML = "";
     intro();
     st.msgs.forEach(function (m) { add(m, false); });
-    list.scrollTop = list.scrollHeight;
+    list.scrollTop = st.msgs.length ? list.scrollHeight : 0;
     syncConsent();
   }
 
   function syncConsent() {
     send.disabled = busy || sendingForm;
     root.querySelectorAll(".c").forEach(function (c) { c.disabled = busy || sendingForm; });
-    // кнопка внизу появляется только после первого расчёта: до вопроса заявка не к месту
-    leadBar.hidden = !(hasCalc() || st.leadNo);
+    // В форме и в переписке один номер заявки на диалог. Повторно его не отправляем.
     leadBtn.disabled = !!st.leadNo || busy || sendingForm;
-    if (hasCalc()) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
     leadBtn.querySelector("span").textContent = st.leadNo ? "Заявка №" + st.leadNo + (st.deliveryIssue ? " · проверьте доставку" : " передана менеджеру") : "Оставить заявку менеджеру";
-    if (st.leadNo) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
+    quick.disabled = busy || sendingForm;
+    quick.querySelector("span").textContent = st.leadNo ? "Заявка №" + st.leadNo : "Оставить заявку";
   }
   /* согласие спрашиваем, только когда человек отправляет телефон или почту */
   var pendingText = null;
@@ -622,9 +622,17 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     sb.textContent = on ? "Отправляем…" : "Отправить";
     syncConsent();
   }
-  function openForm() {
-    if (st.leadNo || busy || sendingForm) return;
+  var fromPage = false;
+  function showForm(on) {
+    fo.hidden = !on;
+    Array.prototype.forEach.call(panel.children, function (part) {
+      if (part !== fo) part.toggleAttribute("inert", on);
+    });
+  }
+  function openForm(direct) {
+    if (!fo.hidden || st.leadNo || busy || sendingForm) return;
     if (anotherTabSent()) return;
+    fromPage = direct === true;
     fw.reset();
     pendingText = null; pc.hidden = true;
     field("comment").value = lastCalc();
@@ -634,11 +642,19 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     field("agree").setAttribute("aria-invalid", "false");
     field("agree").required = !st.consent;
     clearNotice();
-    fo.hidden = false;
+    showForm(true);
     fw.querySelector(".fb").scrollTop = 0;
     setTimeout(function () { if (!fo.hidden && !sendingForm && !fw.contains(root.activeElement)) field("name").focus(); }, 30);
   }
-  function closeForm() { if (sendingForm) return; fo.hidden = true; fw.reset(); clearNotice(); }
+  function closeForm(reset) {
+    if (sendingForm) return;
+    var back = fromPage;
+    fromPage = false;
+    showForm(false); fw.reset(); clearNotice();
+    if (reset === true || panel.hidden) return;
+    if (back) { close(); quick.focus(); }
+    else leadBtn.focus();
+  }
   field("phone").addEventListener("input", function () { field("phone").value = fmtPhone(field("phone").value); });
   fw.addEventListener("input", function (e) {
     var key = e.target.name;
@@ -654,8 +670,12 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     st.deliveryIssue = !!issue;
     var message = {r:"b", t:text || ("Заявка №" + no + (issue ? " сохранена. Доставку менеджеру подтвердить не удалось. Позвоните на склад " + PHONE + "." : " передана менеджеру.")), blocks:[], lead:null};
     st.msgs.push(message);
-    fo.hidden = true; fw.reset(); clearNotice();
-    save(); add(message); syncConsent();
+    fromPage = false; showForm(false); fw.reset(); clearNotice();
+    save(); render();
+    if (!panel.hidden) {
+      var receipt = list.lastElementChild;
+      if (receipt) { receipt.tabIndex = -1; receipt.focus({preventScroll:true}); }
+    }
   }
   function anotherTabSent() {
     // A previous tab may have completed the same dialog while this form was open.
@@ -723,19 +743,31 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
       formError(reason + " Данные остались в форме. Сначала проверьте связь.", probe);
     });
   };
-  leadBtn.onclick = openForm;
+  leadBtn.onclick = function () { openForm(false); };
+  quick.onclick = function () {
+    if (!panel.hidden || sendingForm || busy) return;
+    open(true);
+    if (!st.leadNo) openForm(true);
+    else $(".x").focus();
+  };
   $(".fx").onclick = closeForm;
   formBack.onclick = closeForm;
 
   /* ---------- события ---------- */
   function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px"; }
-  function open() {
-    panel.hidden = false; btn.hidden = true;
-    st.open = true; save();
-    render();
-    if (window.matchMedia && !matchMedia("(max-width:560px)").matches) ta.focus();
+  function open(direct) {
+    if (!fo.hidden) return;
+    panel.hidden = false; dock.hidden = true;
+    st.open = true;
+    if (!anotherTabSent()) { save(); render(); }
+    if (direct !== true && window.matchMedia && !matchMedia("(max-width:560px)").matches) ta.focus();
   }
-  function close() { panel.hidden = true; btn.hidden = false; st.open = false; save(); }
+  function close() {
+    if (!fo.hidden) return;
+    panel.hidden = true; dock.hidden = false; st.open = false;
+    if (!anotherTabSent()) save();
+    btn.focus();
+  }
 
   btn.onclick = open;
   $(".x").onclick = close;
@@ -754,7 +786,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   function resetDialog() {
     st.sid = newSid(); st.msgs = []; st.leadNo = null; st.deliveryIssue = false;
     st.consent = false; pendingText = null; pc.hidden = true; pcBox.checked = false;
-    ta.value = ""; grow(); closeForm(); save(); if (!panel.hidden) render();
+    ta.value = ""; grow(); closeForm(true); save(); if (!panel.hidden) render(); else syncConsent();
   }
 
   /* для тестовой страницы: сбросить диалог и задать адрес страницы */
@@ -768,5 +800,6 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     }
   };
 
+  syncConsent();
   if (st.open && !CFG.checkLink) open();
 })();

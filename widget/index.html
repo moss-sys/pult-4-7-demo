@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light; }
+  :root { color-scheme: light; scroll-padding-bottom: 100px; }
   body { margin: 0; background: #f5f5f5; color: #222; font: 15px/1.55 'Open Sans', Arial, sans-serif; }
   .bar { background: #fff; border-bottom: 3px solid #e57405; }
   .bar div, main { max-width: 760px; margin: 0 auto; padding: 0 16px; }
@@ -27,7 +27,7 @@
   .pages button[aria-pressed="true"] { border-color: #e57405; background: #fff5d9; }
   .now { font-size: 13px; color: #6b6b6b; word-break: break-all; }
   .note { font-size: 13px; color: #6b6b6b; }
-  .connection { border:1px solid #dfdedb;border-radius:8px;padding:16px 18px;background:white;margin:0 0 20px; }
+  .connection { border:1px solid #dfdedb;border-radius:8px;padding:16px 18px;background:white;margin:20px 0; }
   .connection h2 { margin:0 0 5px; }
   .connection p { font-size:14px; }
   .connection button { font:600 14px/1.35 'Open Sans',Arial,sans-serif;cursor:pointer;background:#a24a00;color:white;padding:11px 15px;border:0;border-radius:4px; }
@@ -39,30 +39,33 @@
 </style>
 </head>
 <body>
-<div class="bar"><div>Тест консультанта 4-7.ru<span>Тестовая страница работает с настоящим каталогом. Заявки поступают в рабочую группу менеджеров.</span></div></div>
+<div class="bar"><div>Федя · тестовая страница 4-7.ru<span>Здесь подключён рабочий каталог. Отправленные заявки поступают в группу менеджеров.</span></div></div>
 <main>
+  <p>Нажмите внизу <strong>«Оставить заявку»</strong>. Форма откроется сразу, даже если вы ещё не писали Феде. Окно можно закрыть без отправки.</p>
+  <p>В чате кнопка <strong>«Оставить заявку менеджеру»</strong> закреплена над полем ввода. После расчёта проверьте, что он появился в комментарии к заявке.</p>
   <section class="connection" aria-label="Проверка соединения">
     <h2>Проверка связи с Федей</h2>
     <p>Проверка не создаёт заявку и не отправляет контакты. Она не проверяет доставку прошлой заявки.</p>
     <button type="button" disabled id="probe">Проверить связь</button>
     <p role="status" aria-live="polite" id="probe-result"></p>
   </section>
-  <p>Окно чата открывается кнопкой «Спросить консультанта» внизу справа. Федя использует цены и данные из рабочего каталога.</p>
-
-  <h2>Что попробовать</h2>
+  <h2>Что спросить у Феди</h2>
   <ol>
-    <li>Попросить подобрать камень для дорожки, отмостки, сухого ручья или детской площадки.</li>
-    <li>Попросить рассчитать «плитняк Нубиец на 20 м²» или «гальку 3–8 мм на 30 м² слоем 5 см».</li>
-    <li>Уточнить наличие материала на складе.</li>
-    <li>Спросить про доставку, оплату, адрес склада.</li>
-    <li>После расчёта нажмите «Оставить заявку менеджеру». При проверке укажите «ТЕСТ» в комментарии и используйте только согласованный номер. Заполните имя и телефон, отметьте согласие, если форма его запрашивает, и один раз нажмите «Отправить».</li>
+    <li>Какие есть уголки для садовой дорожки из брусчатки?</li>
+    <li>Сколько нужно гальки 3–8 мм на 30 м² слоем 5 см? Сколько это стоит?</li>
+    <li>Есть ли этот материал на складе?</li>
+    <li>Как оплатить заказ и оформить доставку?</li>
   </ol>
 
+  <h2>Как проверить отправку</h2>
+  <p>Если вместо кнопки уже виден номер заявки, откройте чат и нажмите «Начать заново» (круглая стрелка). Это очистит текущую переписку в окне.</p>
+  <p><strong>Кнопка «Отправить» создаёт настоящую заявку.</strong> Для теста укажите имя, согласованный номер телефона и добавьте «ТЕСТ» в комментарий. Отметьте согласие, если форма его запрашивает, и нажмите «Отправить» один раз.</p>
   <p>После подтверждения форма закроется и в чате появится номер заявки. Если появится предупреждение о доставке, сохраните номер и не создавайте новую заявку.</p>
-  <h2>С какой страницы сайта пришёл клиент</h2>
-  <p>Выберите раздел, чтобы начать новый диалог. По некоторым разделам Федя сразу предложит связаться с менеджером.</p>
+  <h2>С какой страницы пришёл клиент</h2>
+  <p>Выберите страницу, чтобы начать новый диалог. Заявку с главной страницы без переписки видят все менеджеры. Взять её может любой из них. Для проверки приоритета выберите борт «Сила Мощения».</p>
   <div class="pages">
     <button type="button" data-url="https://www.4-7.ru/">Главная</button>
+    <button type="button" data-url="https://www.4-7.ru/catalog/materialy-dlya-ld/plastikovye-bordyury-i-ogranichiteli-moshcheniya/tovary_8042.html">Борт «Сила Мощения»</button>
     <button type="button" data-url="https://www.4-7.ru/catalog/prirodnyiy-kamen/galka/">Галька</button>
     <button type="button" data-url="https://www.4-7.ru/catalog/kamen-dlya-moscheniya/">Камень для мощения</button>
     <button type="button" data-url="https://www.4-7.ru/catalog/fontany-i-mafy/">Фонтаны (сразу менеджер)</button>
@@ -78,7 +81,7 @@
     pageUrl: "https://www.4-7.ru/"
   };
 </script>
-<script src="widget.js?v=ccb4cd2e7d6e" defer></script>
+<script src="widget.js?v=9b18a7782aff" defer></script>
 <script>
   (function () {
     var now = document.querySelector(".now");
