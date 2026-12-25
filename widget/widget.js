@@ -19,22 +19,56 @@
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
   }
+  function cleanText(value) {
+    return String(value || "")
+      .replace(/(?:\+?\d[\s\-\u2012-\u2015().]*){9,14}\d/g, function (n) {
+        return /^(74959897677|74991948313|74991943092)$/.test(n.replace(/\D/g, "")) ? n : "[телефон скрыт]";
+      })
+      .replace(/[^\s@]+@[^\s@]+\.[a-zа-я]{2,}/ig, function (s) {
+        return /^info@4-7\.ru$/i.test(s) ? s : "[почта скрыта]";
+      });
+  }
   function save() {
     try {
       st.msgs = st.msgs.slice(-MAX_SAVED);
-      localStorage.setItem(KEY, JSON.stringify(st));
+      // The form is transient. Persist only the redacted conversation.
+      var messages = st.msgs.map(function (m) {
+        var t = m.r === "u" && PD_RE.test(m.t) ? "[Контактные данные скрыты]" : cleanText(m.t);
+        if (m.r === "b" && /Заявка №\d+/.test(t)) t = t.replace(/^Спасибо, [\s\S]*?!\s*(?=Заявка №)/,"");
+        return { r:m.r, t:t, blocks:m.blocks, lead:m.lead };
+      });
+      localStorage.setItem(KEY, JSON.stringify({sid:st.sid,open:!!st.open,consent:!!st.consent,
+        msgs:messages,leadNo:st.leadNo || null,deliveryIssue:!!st.deliveryIssue}));
     } catch (e) { /* приватный режим: работаем без сохранения */ }
+  }
+  function pageUrl() {
+    try {
+      var u = new URL(CFG.pageUrl || location.href, location.href);
+      return /^https?:$/.test(u.protocol) ? u.origin + u.pathname : "";
+    } catch (e) { return ""; }
+  }
+  function catalogUrl(value) {
+    if (!value) return "";
+    try {
+      var u = new URL(value,"https://www.4-7.ru/");
+      if (!/^https?:$/.test(u.protocol) || !/(^|\.)4-7\.ru$/i.test(u.hostname)) return "";
+      u.protocol = "https:"; u.username = ""; u.password = "";
+      return u.href;
+    } catch (e) { return ""; }
   }
   function newSid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   }
   var st = load();
+  if (!st || typeof st !== "object" || Array.isArray(st)) st = {};
+  delete st.form;
   if (!st.sid) st.sid = newSid();
-  if (!st.msgs) st.msgs = [];
+  if (!Array.isArray(st.msgs)) st.msgs = [];
+  st.msgs = st.msgs.filter(function (m) { return m && typeof m.t === "string" && (!m.blocks || Array.isArray(m.blocks)); });
   // согласие на ПДн по умолчанию не отмечено: сохраняется только внутри уже начатой переписки
   if (!st.msgs.length) st.consent = false;
-  var busy = false;
+  var busy = false, sendingForm = false;
 
   /* ---------- разметка ---------- */
   var CSS = "\
@@ -132,23 +166,30 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 .cta:hover{background:var(--acc-d)}\
 .fo{position:absolute;inset:0;z-index:3;background:#fff;display:flex;flex-direction:column}\
 .fo[hidden]{display:none}\
-.fb{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}\
+.fo>.hd,.fa,.fl,.fc{flex:none}\
+.fw{display:flex;flex-direction:column;flex:1;min-height:0;margin:0}\
+.fb{flex:1;min-height:0;overscroll-behavior:contain;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}\
 .fb p{margin:0;color:var(--mut);font-size:13px}\
 .fl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}\
 .fl span i{font-style:normal;color:var(--acc-d)}\
 .fl input,.fl textarea{width:100%;padding:9px 10px;border:1px solid #cfcfcf;border-radius:4px;font:400 14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outline:none}\
 .fl textarea{resize:vertical;min-height:70px}\
 .fl input:focus,.fl textarea:focus{border-color:var(--acc)}\
-.fl.bad input{border-color:#c62828}\
+.fl.bad input,.fl.bad textarea{border-color:#c62828}\
 .fl em{font-style:normal;font-weight:400;font-size:12px;color:#c62828}\
 .fa{display:flex;gap:12px;align-items:center;padding:10px 16px 14px;border-top:1px solid var(--line)}\
 .fa .sb{padding:10px 18px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:600 14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
 .fa .sb:disabled{background:#d9d9d9;cursor:default}\
 .fa .cb{border:0;background:none;color:var(--mut);font:14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
-.fe{color:#c62828;font-size:13px}\
+.fe{flex:none;max-height:24%;overflow-y:auto;color:#a42222;background:#fff2ef;font-size:13px;line-height:1.35;padding:9px 16px;margin:0;overflow-wrap:anywhere}\
+.fe[hidden]{display:none}\
+.fc.bad input{outline:2px solid #c62828;outline-offset:2px}\
+.fc input:focus-visible,.sb:focus-visible,.cb:focus-visible{outline:2px solid #944300;outline-offset:3px}\
+.fw[aria-busy=true] .sb{cursor:progress;background:#a44d00;color:#fff}\
+@media (max-height:420px){.fo .t2{display:none}.fo>.hd{padding:5px 12px}.fa{padding:6px 12px}.fb{padding:10px 12px}.fe{padding:5px 12px}}\
 @media (max-width:560px){.fl input,.fl textarea{font-size:16px}}\
 @media (max-width:560px){\
-.p{right:0;bottom:0;left:0;top:0;width:auto;height:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0}\
+.p{right:0;bottom:0;left:0;top:0;width:auto;height:100%;height:100dvh;border-radius:0;border-left:0;border-right:0;border-bottom:0}\
 .btn{right:12px;bottom:12px}\
 .x{order:-1;color:var(--acc-d);padding:0 8px 0 2px}.x svg{display:none}.x .xm{display:inline}\
 .f textarea{font-size:16px}}\
@@ -176,6 +217,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   var PD_RE = /(?:\+?\d[\s\-\u2012-\u2015().]*){10,}|[^\s@]+@[^\s@]+\.[a-zа-я]{2,}/i;
 
   var host = document.createElement("div");
+  save();
   host.id = "fs47-chat";
   var root = host.attachShadow({ mode: "open" });
   root.innerHTML =
@@ -188,7 +230,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<button class="ib nw" type="button" title="Начать заново" aria-label="Начать заново">' + ICON_NEW + '</button>' +
     '<button class="ib x" type="button" title="Свернуть окно" aria-label="Свернуть окно">' + ICON_MIN + '<span class="xm">← На сайт</span></button></div>' +
     '<div class="ls" aria-live="polite"></div>' +
-    '<div class="la" hidden><button class="lb" type="button">' + ICON_PHONE + '<span>Оставить заявку менеджеру</span></button></div>' +
+    '<div class="la" role="status" aria-live="polite" hidden><button class="lb" type="button">' + ICON_PHONE + '<span>Оставить заявку менеджеру</span></button></div>' +
     '<div class="pc" hidden><div class="pt">Чтобы передать контакты менеджеру, подтвердите согласие</div>' +
     '<label class="fc"><input type="checkbox"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
     '<div class="pa"><button class="pok" type="button" disabled>Отправить</button><button class="pno" type="button">Изменить сообщение</button></div></div>' +
@@ -198,13 +240,13 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<div class="fo" hidden role="dialog" aria-label="Заявка менеджеру">' +
     '<div class="hd"><div class="tt"><div class="t1">Заявка менеджеру</div><div class="t2">Менеджер перезвонит, уточнит наличие, доставку и цену</div></div>' +
     '<button class="ib fx" type="button" title="Закрыть" aria-label="Закрыть">' + ICON_X + '</button></div>' +
-    '<form class="fw" novalidate><div class="fb">' +
-    '<label class="fl" data-f="name"><span>Имя <i>*</i></span><input name="name" autocomplete="name" maxlength="80"><em></em></label>' +
-    '<label class="fl" data-f="phone"><span>Телефон <i>*</i></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="20"><em></em></label>' +
+    '<form class="fw" novalidate aria-label="Контакты для заявки"><div class="fb">' +
+    '<label class="fl" data-f="name"><span>Имя <i>*</i></span><input name="name" required autocomplete="name" maxlength="80"><em></em></label>' +
+    '<label class="fl" data-f="phone"><span>Телефон <i>*</i></span><input name="phone" required type="tel" autocomplete="tel" inputmode="tel" placeholder="+7 (___) ___-__-__" maxlength="20"><em></em></label>' +
     '<label class="fl" data-f="email"><span>Почта</span><input name="email" type="email" autocomplete="email" maxlength="120" placeholder="необязательно"><em></em></label>' +
-    '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Что нужно: товар, объём, адрес доставки"></textarea></label>' +
-    '<label class="fc" hidden><input type="checkbox" name="agree"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
-    '<p class="fe" hidden></p></div>' +
+    '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Что нужно: товар, объём, адрес доставки"></textarea><em></em></label>' +
+    '<label class="fc" hidden><input type="checkbox" name="agree" aria-describedby="fs47-form-error"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
+    '</div><p class="fe" id="fs47-form-error" role="alert" hidden></p>' +
     '<div class="fa"><button class="sb" type="submit">Отправить</button><button class="cb" type="button">Отмена</button></div></form></div>' +
     '</section></div>';
 
@@ -274,10 +316,12 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     function row(p) {
       var a = document.createElement("a");
       a.className = "pi";
-      a.href = p.url; a.target = "_blank"; a.rel = "noopener";
-      a.innerHTML = (p.image ? '<img loading="lazy" alt="" src="' + esc(p.image) + '">' : "") +
+      var href = catalogUrl(p.url), image = catalogUrl(p.image);
+      if (href) a.href = href;
+      a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.innerHTML = (image ? '<img loading="lazy" alt="" src="' + esc(image) + '">' : "") +
         '<div><div class="pn">' + esc(p.name) + '</div><div class="pp">' + esc(p.price) +
-        (p.in_stock ? ' · <span class="ok">в наличии</span>' : "") + "</div></div>";
+        (p.in_stock ? ' · <span class="ok">в наличии</span>' : (p.stock_note ? " · "+esc(p.stock_note) : "")) + "</div></div>";
       return a;
     }
     shown.forEach(function (p) { box.appendChild(row(p)); });
@@ -365,13 +409,13 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   }
 
   function syncConsent() {
-    send.disabled = busy;
-    root.querySelectorAll(".c").forEach(function (c) { c.disabled = busy; });
+    send.disabled = busy || sendingForm;
+    root.querySelectorAll(".c").forEach(function (c) { c.disabled = busy || sendingForm; });
     // кнопка внизу появляется только после первого расчёта: до вопроса заявка не к месту
     leadBar.hidden = !(hasCalc() || st.leadNo);
-    leadBtn.disabled = !!st.leadNo;
+    leadBtn.disabled = !!st.leadNo || busy || sendingForm;
     if (hasCalc()) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
-    leadBtn.querySelector("span").textContent = st.leadNo ? "Заявка №" + st.leadNo + " передана менеджеру" : "Оставить заявку менеджеру";
+    leadBtn.querySelector("span").textContent = st.leadNo ? "Заявка №" + st.leadNo + (st.deliveryIssue ? " · проверьте доставку" : " передана менеджеру") : "Оставить заявку менеджеру";
     if (st.leadNo) root.querySelectorAll(".cta").forEach(function (c) { c.remove(); });
   }
   /* согласие спрашиваем, только когда человек отправляет телефон или почту */
@@ -402,7 +446,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   /* ---------- запрос к боту ---------- */
   function ask(text) {
     text = String(text || "").trim();
-    if (!text || busy) return;
+    if (!text || busy || sendingForm || !fo.hidden) return;
     if (!st.consent && PD_RE.test(text)) { askConsent(text); return; }
     pc.hidden = true;
     var chips = list.querySelector(".ch"); if (chips) chips.remove();
@@ -418,17 +462,18 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     fetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: st.sid, message: text, page_url: CFG.pageUrl || location.href }),
+      body: JSON.stringify({ session_id: st.sid, message: text, page_url: pageUrl() }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       if (r.status === 429) throw { soft: "Слишком много сообщений подряд. Подождите минуту и напишите снова." };
       return r.json().then(function (d) {
-        if (!r.ok || !d || typeof d.reply !== "string") throw { soft: d && d.error ? d.error : null };
+        if (!r.ok || !d || typeof d.reply !== "string") throw { soft: d && d.message || null };
         return d;
       });
     }).then(function (d) {
       var bm = { r: "b", t: d.reply, blocks: d.blocks || [], lead: d.lead ? d.lead.no : null };
-      if (bm.lead) st.leadNo = bm.lead;
+      if (bm.lead) { st.leadNo = bm.lead; st.deliveryIssue = false; }
+      if (d.deliveryIssue && d.savedNo) { st.leadNo = d.savedNo; st.deliveryIssue = true; }
       st.msgs.push(bm); save();
       showTyping(false); add(bm);
     }).catch(function (err) {
@@ -459,7 +504,9 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   }
   function lastCalc() {
     for (var i = st.msgs.length - 1; i >= 0; i--) {
-      var bl = (st.msgs[i].blocks || []).filter(function (b) { return b.type === "calc"; });
+      var blocks = st.msgs[i].blocks || [];
+      var bl = blocks.filter(function (b) { return b.type === "calc"; });
+      if (!bl.length && blocks.some(function (b) { return b.type === "products"; })) return "";
       if (bl.length) return bl.map(function (b) {
         var q = (b.rows || []).filter(function (r) { return r[0] === "Количество"; }).map(function (r) { return r[1]; }).join(", ");
         return b.title + (q ? ", " + q : "") + (b.total ? ", итого " + b.total : "");
@@ -467,65 +514,142 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     }
     return "";
   }
-  function fieldErr(name, text) {
-    var l = root.querySelector('.fl[data-f="' + name + '"]');
-    l.classList.toggle("bad", !!text);
-    l.querySelector("em").textContent = text || "";
+  // The separate consent prompt for text messages also contains .fc. All form
+  // controls, hints and validation must stay scoped to the lead form.
+  var fc = fw.querySelector(".fc"), sb = fw.querySelector(".sb"), formBack = fw.querySelector(".cb");
+  function field(key) { return fw.elements.namedItem(key); }
+  function fieldErr(key, text) {
+    var label = fw.querySelector('.fl[data-f="' + key + '"]');
+    label.classList.toggle("bad", !!text);
+    label.querySelector("em").textContent = text || "";
+    field(key).setAttribute("aria-invalid", text ? "true" : "false");
+  }
+  function formError(text, target) {
+    fe.hidden = false; fe.textContent = text;
+    if (target) {
+      target.focus();
+      if (target.scrollIntoView) target.scrollIntoView({block:"nearest"});
+    }
+  }
+  function clearNotice() { fe.hidden = true; fe.textContent = ""; }
+  function setSending(on) {
+    sendingForm = on;
+    fw.setAttribute("aria-busy", String(on));
+    fw.querySelectorAll("input,textarea,button").forEach(function (el) { el.disabled = on; });
+    $(".fx").disabled = on;
+    sb.textContent = on ? "Отправляем…" : "Отправить";
+    syncConsent();
   }
   function openForm() {
-    if (st.leadNo) return;
-    var f = st.form || {};
-    fw.name.value = f.name || ""; fw.phone.value = f.phone || ""; fw.email.value = f.email || "";
-    fw.comment.value = lastCalc();
-    ["name", "phone", "email"].forEach(function (n) { fieldErr(n, ""); });
-    var fc = root.querySelector(".fc");
-    fc.hidden = !!st.consent; fc.classList.remove("bad"); fw.agree.checked = false;
-    fe.hidden = true;
+    if (st.leadNo || busy || sendingForm) return;
+    if (anotherTabSent()) return;
+    fw.reset();
+    pendingText = null; pc.hidden = true;
+    field("comment").value = lastCalc();
+    ["name", "phone", "email", "comment"].forEach(function (n) { fieldErr(n, ""); });
+    fc.hidden = !!st.consent; fc.classList.remove("bad");
+    field("agree").checked = false;
+    field("agree").setAttribute("aria-invalid", "false");
+    field("agree").required = !st.consent;
+    clearNotice();
     fo.hidden = false;
-    setTimeout(function () { (fw.name.value ? fw.phone : fw.name).focus(); }, 30);
+    fw.querySelector(".fb").scrollTop = 0;
+    setTimeout(function () { if (!fo.hidden && !sendingForm && !fw.contains(root.activeElement)) field("name").focus(); }, 30);
   }
-  function closeForm() { fo.hidden = true; }
-  fw.phone.addEventListener("input", function () { fw.phone.value = fmtPhone(fw.phone.value); });
-  fw.addEventListener("input", function (e) {   // ошибка у поля пропадает, как только его правят
-    var l = e.target.closest && e.target.closest(".fl");
-    if (l) { l.classList.remove("bad"); var em = l.querySelector("em"); if (em) em.textContent = ""; }
+  function closeForm() { if (sendingForm) return; fo.hidden = true; fw.reset(); clearNotice(); }
+  field("phone").addEventListener("input", function () { field("phone").value = fmtPhone(field("phone").value); });
+  fw.addEventListener("input", function (e) {
+    var key = e.target.name;
+    if (key === "agree") {
+      fc.classList.remove("bad");
+      field("agree").setAttribute("aria-invalid", "false");
+    } else if (["name", "phone", "email", "comment"].indexOf(key) >= 0) fieldErr(key, "");
+    clearNotice();
   });
+  function resultNumber(no) { return /^[1-9][0-9]{0,11}$/.test(String(no)) ? Number(no) : 0; }
+  function showResult(no, issue, text) {
+    st.leadNo = no;
+    st.deliveryIssue = !!issue;
+    var message = {r:"b", t:text || ("Заявка №" + no + (issue ? " сохранена. Доставку менеджеру подтвердить не удалось. Позвоните на склад " + PHONE + "." : " передана менеджеру.")), blocks:[], lead:null};
+    st.msgs.push(message);
+    fo.hidden = true; fw.reset(); clearNotice();
+    save(); add(message); syncConsent();
+  }
+  function anotherTabSent() {
+    // A previous tab may have completed the same dialog while this form was open.
+    var saved = load();
+    if (st.leadNo || !saved || saved.sid !== st.sid || !resultNumber(saved.leadNo)) return false;
+    showResult(resultNumber(saved.leadNo), saved.deliveryIssue, "");
+    return true;
+  }
   fw.onsubmit = function (e) {
     e.preventDefault();
-    var name = fw.name.value.trim(), phone = fw.phone.value.trim(), email = fw.email.value.trim(), comment = fw.comment.value.trim();
-    var ok = true;
-    fieldErr("name", name ? "" : "Укажите имя"); if (!name) ok = false;
-    var pd = phone.replace(/\D/g, "").length < 11; fieldErr("phone", pd ? "Укажите телефон полностью" : ""); if (pd) ok = false;
-    var eb = email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email); fieldErr("email", eb ? "Проверьте почту" : ""); if (eb) ok = false;
-    var fc = root.querySelector(".fc");
-    if (!st.consent && !fw.agree.checked) { fc.classList.add("bad"); ok = false; } else fc.classList.remove("bad");
-    if (!ok) return;
-    if (!st.consent) { st.consent = true; syncConsent(); }
-    st.form = { name: name, phone: phone, email: email }; save();
-    var sb = fw.querySelector(".sb"); sb.disabled = true; sb.textContent = "Отправляем";
-    fe.hidden = true;
-    fetch(API, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: st.sid, page_url: CFG.pageUrl || location.href,
-        lead_form: { name: name, phone: phone, email: email, comment: comment } })
-    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (x) {
-        if (!x.ok || !x.d.lead) {
-          if (x.d && /^(name|phone|email)$/.test(x.d.error)) fieldErr(x.d.error, x.d.message);
-          else { fe.textContent = (x.d && x.d.message) || "Не получилось отправить. Позвоните на склад " + PHONE + "."; fe.hidden = false; }
-          return;
-        }
-        st.leadNo = x.d.lead.no;
-        var bm = { r: "b", t: x.d.reply, blocks: [], lead: null };
-        st.msgs.push(bm); save();
-        closeForm(); add(bm); syncConsent();
-      })
-      .catch(function () { fe.textContent = "Нет связи. Попробуйте ещё раз или позвоните на склад " + PHONE + "."; fe.hidden = false; })
-      .then(function () { sb.disabled = false; sb.textContent = "Отправить"; });
+    if (fo.hidden || sendingForm || busy || st.leadNo || anotherTabSent()) return;
+    var name = field("name").value.trim(), phone = field("phone").value.trim(),
+        email = field("email").value.trim(), comment = field("comment").value.trim();
+    var first = null, reason = "";
+    function check(key, text) {
+      fieldErr(key, text);
+      if (text && !first) { first = field(key); reason = text; }
+    }
+    check("name", name ? "" : "Укажите имя");
+    check("phone", /^7\d{10}$/.test(phone.replace(/\D/g, "")) ? "" : "Укажите телефон полностью");
+    check("email", email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "Проверьте почту" : "");
+    check("comment", "");
+    var needsConsent = !st.consent && !field("agree").checked;
+    fc.classList.toggle("bad", needsConsent);
+    field("agree").setAttribute("aria-invalid", String(needsConsent));
+    if (needsConsent) {
+      fc.hidden = false;
+      if (!first) { first = field("agree"); reason = "Отметьте согласие на обработку персональных данных"; }
+    }
+    if (first) { formError(reason + ".", first); return; }
+    var payload = JSON.stringify({session_id:st.sid, page_url:pageUrl(),
+      lead_form:{name:name, phone:phone, email:email, comment:comment}});
+    clearNotice(); setSending(true);
+    var controller = window.AbortController ? new AbortController() : null, timer;
+    var limit = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        reject(new Error("timeout"));
+        if (controller) controller.abort();
+      }, 60000);
+    });
+    var request = new Promise(function (resolve) {
+      resolve(fetch(API, {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        signal:controller ? controller.signal : undefined, body:payload
+      }));
+    }).then(function (r) {
+      if (r.status === 429) return {ok:false, d:{message:"Слишком много запросов. Подождите минуту и попробуйте снова."}};
+      return r.json().then(function (d) { return {ok:r.ok,d:d || {}}; });
+    });
+    function finish() { clearTimeout(timer); setSending(false); }
+    Promise.race([request,limit]).then(function (x) {
+      finish();
+      var d = x.d;
+      if (x.ok && d.deliveryIssue && resultNumber(d.savedNo)) {
+        st.consent = true;
+        showResult(resultNumber(d.savedNo), true, d.message || d.reply);
+        return;
+      }
+      if (x.ok && !d.simulation && d.lead && resultNumber(d.lead.no) && !d.deliveryIssue) {
+        st.consent = true;
+        showResult(resultNumber(d.lead.no), false, d.reply);
+        return;
+      }
+      var msg = d.message || (d.simulation ? "Тестовый режим. Заявка менеджеру не отправлена." :
+        "Отправку не удалось подтвердить. Повторите в этом диалоге или позвоните на склад " + PHONE + ".");
+      if (/^(name|phone|email|comment)$/.test(d.error)) {
+        fieldErr(d.error, msg); formError(msg, field(d.error));
+      } else formError(msg, sb);
+    }, function () {
+      finish();
+      if (!anotherTabSent()) formError("Нет подтверждения отправки. Проверьте связь и повторите в этом диалоге или позвоните на склад " + PHONE + ".", sb);
+    });
   };
   leadBtn.onclick = openForm;
   $(".fx").onclick = closeForm;
-  fw.querySelector(".cb").onclick = closeForm;
+  formBack.onclick = closeForm;
 
   /* ---------- события ---------- */
   function grow() { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 120) + "px"; }
@@ -540,9 +664,9 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   btn.onclick = open;
   $(".x").onclick = close;
   $(".nw").onclick = function () {
-    if (busy) return;
+    if (busy || sendingForm) return;
     if (st.msgs.length && !confirm("Начать новый диалог? Текущая переписка в окне очистится.")) return;
-    st.sid = newSid(); st.msgs = []; st.leadNo = null; st.consent = false; pc.hidden = true; save(); render();
+    resetDialog();
   };
   form.onsubmit = function (e) { e.preventDefault(); ask(ta.value); };
   ta.addEventListener("input", grow);
@@ -551,13 +675,19 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   });
   root.addEventListener("keydown", function (e) { if (e.key === "Escape") { if (!fo.hidden) closeForm(); else if (!pc.hidden) { pc.hidden = true; pendingText = null; } else close(); } });
 
+  function resetDialog() {
+    st.sid = newSid(); st.msgs = []; st.leadNo = null; st.deliveryIssue = false;
+    st.consent = false; pendingText = null; pc.hidden = true; pcBox.checked = false;
+    ta.value = ""; grow(); closeForm(); save(); if (!panel.hidden) render();
+  }
+
   /* для тестовой страницы: сбросить диалог и задать адрес страницы */
   window.FS47Chat = {
     open: open,
     reset: function (pageUrl) {
+      if (busy || sendingForm) return false;
       if (pageUrl !== undefined) CFG.pageUrl = pageUrl;
-      st.sid = newSid(); st.msgs = []; st.leadNo = null; st.consent = false; save();
-      if (!panel.hidden) render();
+      resetDialog(); return true;
     }
   };
 
