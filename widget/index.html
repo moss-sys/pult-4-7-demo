@@ -27,11 +27,26 @@
   .pages button[aria-pressed="true"] { border-color: #e57405; background: #fff5d9; }
   .now { font-size: 13px; color: #6b6b6b; word-break: break-all; }
   .note { font-size: 13px; color: #6b6b6b; }
+  .connection { border:1px solid #dfdedb;border-radius:8px;padding:16px 18px;background:white;margin:0 0 20px; }
+  .connection h2 { margin:0 0 5px; }
+  .connection p { font-size:14px; }
+  .connection button { font:600 14px/1.35 'Open Sans',Arial,sans-serif;cursor:pointer;background:#a24a00;color:white;padding:11px 15px;border:0;border-radius:4px; }
+  .connection button:disabled {background:#685e58;cursor:progress}
+  .connection [role=status] { margin:10px 0 0; font-weight:600; }
+  .connection [role=status]:empty { margin:0; }
+  .connection [data-result=ok] { color:#166634; }
+  .connection [data-result=problem] { color:#a32419; }
 </style>
 </head>
 <body>
 <div class="bar"><div>Тест консультанта 4-7.ru<span>Тестовая страница работает с настоящим каталогом. Заявки поступают в рабочую группу менеджеров.</span></div></div>
 <main>
+  <section class="connection" aria-label="Проверка соединения">
+    <h2>Проверка связи с Федей</h2>
+    <p>Проверка не создаёт заявку и не отправляет контакты. Она не проверяет доставку прошлой заявки.</p>
+    <button type="button" disabled id="probe">Проверить связь</button>
+    <p role="status" aria-live="polite" id="probe-result"></p>
+  </section>
   <p>Окно чата открывается кнопкой «Спросить консультанта» внизу справа. Федя использует цены и данные из рабочего каталога.</p>
 
   <h2>Что попробовать</h2>
@@ -59,10 +74,11 @@
 <script>
   window.FS47 = {
     api: "https://ai.4-7.ru/functions/v1/chat",
+    checkLink: /[?&]check=1(?:&|$)/.test(window.location.search),
     pageUrl: "https://www.4-7.ru/"
   };
 </script>
-<script src="widget.js?v=fb502c73dcfe" defer></script>
+<script src="widget.js?v=ccb4cd2e7d6e" defer></script>
 <script>
   (function () {
     var now = document.querySelector(".now");
@@ -72,9 +88,25 @@
       now.textContent = "Выбранная страница — " + url;
     }
     mark(window.FS47.pageUrl);
-    window.addEventListener("load", function () {
-      if (!window.FS47Chat) now.textContent = "Не удалось загрузить чат. Проверьте соединение и обновите страницу.";
+    var probe = document.getElementById("probe"), result = document.getElementById("probe-result");
+    document.addEventListener("DOMContentLoaded", function () {
+      if (!window.FS47Chat || typeof window.FS47Chat.checkConnection !== "function") {
+        result.dataset.result = "problem";
+        result.textContent = "Не удалось загрузить проверку. Обновите страницу в обычном браузере.";
+        return;
+      }
+      probe.disabled = false;
     });
+    probe.onclick = function () {
+      if (probe.disabled) return;
+      probe.disabled = true; result.dataset.result = "waiting";
+      result.textContent = "Проверяем соединение…";
+      window.FS47Chat.checkConnection().then(function (v) {
+        result.dataset.result = v.ok ? "ok" : "problem";
+        result.textContent = v.text;
+        probe.disabled = false;
+      });
+    };
     btns.forEach(function (b) {
       b.onclick = function () {
         if (window.FS47Chat && window.FS47Chat.reset(b.dataset.url) === false) {

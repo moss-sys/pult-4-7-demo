@@ -182,7 +182,12 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
 .fa .sb:disabled{background:#d9d9d9;cursor:default}\
 .fa .cb{border:0;background:none;color:var(--mut);font:14px 'Open Sans',Arial,sans-serif;cursor:pointer}\
 .fe{flex:none;max-height:24%;overflow-y:auto;color:#a42222;background:#fff2ef;font-size:13px;line-height:1.35;padding:9px 16px;margin:0;overflow-wrap:anywhere}\
-.fe[hidden]{display:none}\
+.fe[hidden],.wait[hidden],.help[hidden]{display:none}\
+.wait{margin:0;padding:7px 16px;flex:none;background:#fff6e8;color:#644117;font-size:13px}\
+.help{padding:5px 16px;flex:none;background:#fff;border-top:1px solid #eee;font-size:13px}\
+.help button{border:0;background:#fff;padding:6px 0;color:#974000;text-decoration:underline;font:inherit;cursor:pointer}\
+.help button:disabled{color:#626262;cursor:progress}\
+.help span{margin-left:7px;font-size:12px}\
 .fc.bad input{outline:2px solid #c62828;outline-offset:2px}\
 .fc input:focus-visible,.sb:focus-visible,.cb:focus-visible{outline:2px solid #944300;outline-offset:3px}\
 .fw[aria-busy=true] .sb{cursor:progress;background:#a44d00;color:#fff}\
@@ -247,6 +252,8 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     '<label class="fl" data-f="comment"><span>Комментарий</span><textarea name="comment" maxlength="1000" placeholder="Что нужно: товар, объём, адрес доставки"></textarea><em></em></label>' +
     '<label class="fc" hidden><input type="checkbox" name="agree" aria-describedby="fs47-form-error"><span>Согласен на обработку персональных данных в соответствии с <a href="' + POLICY + '" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>' +
     '</div><p class="fe" id="fs47-form-error" role="alert" hidden></p>' +
+    '<p class="wait" role="status" hidden></p>' +
+    '<div class="help" hidden><button type="button">Проверить связь</button><span role="status"></span></div>' +
     '<div class="fa"><button class="sb" type="submit">Отправить</button><button class="cb" type="button">Отмена</button></div></form></div>' +
     '</section></div>';
 
@@ -531,9 +538,84 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
       if (target.scrollIntoView) target.scrollIntoView({block:"nearest"});
     }
   }
-  function clearNotice() { fe.hidden = true; fe.textContent = ""; }
+  var progress = fw.querySelector(".wait"), help = fw.querySelector(".help"), probe = help.querySelector("button");
+  var checking = null, helpAttempt = 0;
+  function clearNotice() {
+    fe.hidden = true; fe.textContent = "";
+    help.hidden = true; help.querySelector("span").textContent = ""; helpAttempt++;
+  }
+
+  // Timeouts cover both response headers and JSON. Timers may be suspended in a webview.
+  // Never resend an order automatically, even if a response was lost.
+  function postForm(payload, maxWait, onSlow) {
+    return new Promise(function (resolve, reject) {
+      var start = Date.now(), controller = null, finished = false, slowTimer;
+      function settle(value, error) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(deadline); clearTimeout(slowTimer);
+        window.removeEventListener("pageshow", checkTime);
+        window.removeEventListener("focus", checkTime);
+        document.removeEventListener("visibilitychange", checkTime);
+        if (error) reject(error); else resolve(value);
+      }
+      function expire() {
+        if (finished) return;
+        settle(null, new Error("timeout"));
+        if (controller) { try { controller.abort(); } catch (_) {} }
+      }
+      function checkTime() { if (Date.now() - start >= maxWait) expire(); }
+      var deadline = setTimeout(expire, maxWait);
+      window.addEventListener("pageshow", checkTime);
+      window.addEventListener("focus", checkTime);
+      document.addEventListener("visibilitychange", checkTime);
+      if (onSlow) slowTimer = setTimeout(function () { if (!finished) onSlow(); }, 3500);
+      try { if (typeof window.AbortController === "function") controller = new window.AbortController(); } catch (_) {}
+      try {
+        var request = window.fetch(API, {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          signal:controller ? controller.signal : undefined, body:payload
+        });
+        Promise.resolve(request).then(function (r) {
+          if (r.status === 429) return {ok:false,status:429,d:{message:"Слишком много запросов. Подождите минуту и попробуйте снова."}};
+          return r.json().then(function (d) { return {ok:r.ok,status:r.status,d:d || {}}; });
+        }).then(function (x) { settle(x); }, function (err) { settle(null, err || new Error("network")); });
+      } catch (e) { settle(null, e || new Error("network")); }
+    });
+  }
+
+  // Empty fields and a reserved simulation session. No name, phone, current dialog or comment.
+  function checkConnection() {
+    if (checking) return checking;
+    if (busy || sendingForm) return Promise.resolve({ok:false, text:"Дождитесь ответа на текущий запрос."});
+    var test = JSON.stringify({session_id:"test-panel-connection-check",lead_form:{}});
+    checking = postForm(test, 10000).then(function (x) {
+      if (x.ok && x.d.simulation === true && !x.d.lead && !x.d.savedNo)
+        return {ok:true,text:"Связь с Федей есть. Проверка не создаёт заявку."};
+      if (x.status === 429) return {ok:false,text:"Слишком много запросов. Повторите проверку через минуту."};
+      return {ok:false,text:"Сервер ответил, но проверка не прошла. Код " + x.status + "."};
+    }, function (e) {
+      if (navigator.onLine === false) return {ok:false,text:"Нет подключения к интернету."};
+      return {ok:false,text:e && e.message === "timeout" ?
+        "За 10 секунд сервер не ответил. Откройте ссылку в другом браузере или проверьте сеть." :
+        "Связь не установлена. Проверьте сеть и откройте ссылку в обычном браузере."};
+    }).then(function (result) { checking = null; return result; });
+    return checking;
+  }
+
+  probe.onclick = function () {
+    if (sendingForm || checking) return;
+    var current = ++helpAttempt;
+    probe.disabled = true; sb.disabled = true;
+    help.querySelector("span").textContent = "Проверяем…";
+    checkConnection().then(function (result) {
+      if (!sendingForm) { probe.disabled = false; sb.disabled = false; }
+      if (current === helpAttempt && !fo.hidden) help.querySelector("span").textContent = result.text;
+    });
+  };
   function setSending(on) {
     sendingForm = on;
+    if (!on) { progress.hidden = true; progress.textContent = ""; }
     fw.setAttribute("aria-busy", String(on));
     fw.querySelectorAll("input,textarea,button").forEach(function (el) { el.disabled = on; });
     $(".fx").disabled = on;
@@ -585,6 +667,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   fw.onsubmit = function (e) {
     e.preventDefault();
     if (fo.hidden || sendingForm || busy || st.leadNo || anotherTabSent()) return;
+    if (checking) { formError("Дождитесь окончания проверки связи.", null); return; }
     var name = field("name").value.trim(), phone = field("phone").value.trim(),
         email = field("email").value.trim(), comment = field("comment").value.trim();
     var first = null, reason = "";
@@ -607,25 +690,11 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     var payload = JSON.stringify({session_id:st.sid, page_url:pageUrl(),
       lead_form:{name:name, phone:phone, email:email, comment:comment}});
     clearNotice(); setSending(true);
-    var controller = window.AbortController ? new AbortController() : null, timer;
-    var limit = new Promise(function (_, reject) {
-      timer = setTimeout(function () {
-        reject(new Error("timeout"));
-        if (controller) controller.abort();
-      }, 60000);
-    });
-    var request = new Promise(function (resolve) {
-      resolve(fetch(API, {
-        method:"POST", headers:{"Content-Type":"application/json"},
-        signal:controller ? controller.signal : undefined, body:payload
-      }));
-    }).then(function (r) {
-      if (r.status === 429) return {ok:false, d:{message:"Слишком много запросов. Подождите минуту и попробуйте снова."}};
-      return r.json().then(function (d) { return {ok:r.ok,d:d || {}}; });
-    });
-    function finish() { clearTimeout(timer); setSending(false); }
-    Promise.race([request,limit]).then(function (x) {
-      finish();
+    postForm(payload, 30000, function () {
+      progress.textContent = "Ждём ответ сервера. Не отправляйте заявку повторно.";
+      progress.hidden = false;
+    }).then(function (x) {
+      setSending(false);
       var d = x.d;
       if (x.ok && d.deliveryIssue && resultNumber(d.savedNo)) {
         st.consent = true;
@@ -641,10 +710,17 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
         "Отправку не удалось подтвердить. Повторите в этом диалоге или позвоните на склад " + PHONE + ".");
       if (/^(name|phone|email|comment)$/.test(d.error)) {
         fieldErr(d.error, msg); formError(msg, field(d.error));
-      } else formError(msg, sb);
-    }, function () {
-      finish();
-      if (!anotherTabSent()) formError("Нет подтверждения отправки. Проверьте связь и повторите в этом диалоге или позвоните на склад " + PHONE + ".", sb);
+      } else {
+        if (!d.simulation && x.status !== 429) help.hidden = false;
+        formError(msg, sb);
+      }
+    }, function (err) {
+      setSending(false);
+      if (anotherTabSent()) return;
+      var reason = navigator.onLine === false ? "Нет подключения к интернету." :
+        (err && err.message === "timeout") ? "За 30 секунд сервер не подтвердил отправку." : "Не удалось подтвердить отправку.";
+      help.hidden = false;
+      formError(reason + " Данные остались в форме. Сначала проверьте связь.", probe);
     });
   };
   leadBtn.onclick = openForm;
@@ -684,6 +760,7 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
   /* для тестовой страницы: сбросить диалог и задать адрес страницы */
   window.FS47Chat = {
     open: open,
+    checkConnection: checkConnection,
     reset: function (pageUrl) {
       if (busy || sendingForm) return false;
       if (pageUrl !== undefined) CFG.pageUrl = pageUrl;
@@ -691,5 +768,5 @@ font:14px/1.4 'Open Sans',Arial,sans-serif;color:var(--ink);background:#fff;outl
     }
   };
 
-  if (st.open) open();
+  if (st.open && !CFG.checkLink) open();
 })();
